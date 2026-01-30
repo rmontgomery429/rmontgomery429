@@ -15,12 +15,26 @@ def cleanup(folder)
   FileUtils.move source, destination
 end
 
-cleanup("Desktop")
-cleanup("Downloads")
-cleanup("Documents")
+def log_error(exception)
+  archive_dir = File.join(Dir.home, ARCHIVE_FOLDER, Time.now.strftime(TODAYS_DATE))
+  error_log   = File.join(archive_dir, "error.log")
 
-require 'date'
-require 'fileutils'
+  FileUtils.mkdir_p(archive_dir)
+
+  File.open(error_log, "a") do |f|
+    f.puts "Error at #{Time.now}: #{exception.message}"
+    f.puts exception.backtrace.join("\n")
+    f.puts "-" * 50
+  end
+end
+
+begin
+  cleanup("Desktop")
+  cleanup("Downloads")
+  cleanup("Documents")
+rescue StandardError => e
+  log_error(e)
+end
 
 def compress_archives!(days_threshold = 30)
   archive_base = File.join(Dir.home, ARCHIVE_FOLDER)
