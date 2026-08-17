@@ -76,6 +76,11 @@ relayhost = [smtp.gmail.com]:587
 smtp_sasl_auth_enable = yes
 smtp_sasl_password_maps = hash:$SASL_PASSWD
 smtp_sasl_security_options = noanonymous
+# Gmail advertises XOAUTH2, PLAIN-CLIENTTOKEN and OAUTHBEARER alongside PLAIN
+# and LOGIN, and macOS ships Cyrus plugins for all of them. Left alone, SASL
+# picks an OAuth mechanism, has no token, and fails with "generic failure"
+# without ever sending the password. Restrict it to the password mechanisms.
+smtp_sasl_mechanism_filter = plain, login
 smtp_tls_security_level = encrypt
 smtp_tls_CAfile = /etc/ssl/cert.pem
 # Gmail rejects mail whose sender is not the authenticated account. Local mail
@@ -120,6 +125,14 @@ fi
 # Test send, as the local user so sender_canonical applies the same way it
 # will for cron mail.
 # ---------------------------------------------------------------------------
+# Retry anything left over from an earlier failed attempt, so the queue check
+# below reflects the current config rather than a stale message.
+if [ -n "$(mailq 2>/dev/null | grep -v 'Mail queue is empty' || true)" ]; then
+  echo "Retrying mail queued from an earlier attempt ..."
+  postqueue -f || true
+  sleep 5
+fi
+
 echo
 echo "Sending test message to $GMAIL_ADDRESS ..."
 printf 'Relay configured on %s at %s.\n\nIf you are reading this in Gmail, cron failure mail will reach you.\n' \
