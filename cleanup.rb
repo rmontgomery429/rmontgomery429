@@ -1,4 +1,7 @@
 #!/usr/bin/env ruby
+Encoding.default_external = Encoding::UTF_8
+Encoding.default_internal = Encoding::UTF_8
+
 require 'date'
 require 'fileutils'
 
@@ -52,7 +55,7 @@ end
 def dataless_paths(paths)
   return [] if paths.empty?
 
-  output = IO.popen(["stat", "-f", "%Sf|%N", *paths], err: File::NULL, &:read)
+  output = IO.popen(["stat", "-f", "%Sf|%N", *paths], "r:UTF-8", invalid: :replace, undef: :replace, err: File::NULL, &:read)
 
   evicted = []
   output.each_line do |line|
